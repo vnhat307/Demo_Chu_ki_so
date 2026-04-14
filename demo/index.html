@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Chữ Ký Số - Tính Toàn Vẹn</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #e0e0e0;
+            --accent: #00d2ff;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+        }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg-gradient); color: var(--text-main); min-height: 100vh; padding: 20px; }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { color: var(--accent); }
+        .container { display: flex; gap: 30px; max-width: 1200px; margin: 0 auto; }
+        .card.glass { flex: 1; background: var(--glass-bg); backdrop-filter: blur(15px); border: 1px solid var(--glass-border); border-radius: 15px; padding: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+        .card h2 { border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; font-size: 1.2rem; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: #aaa; }
+        textarea { width: 100%; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--glass-border); color: var(--accent); padding: 10px; border-radius: 8px; font-family: monospace; font-size: 0.85rem; box-sizing: border-box; }
+        textarea:focus { outline: none; border-color: var(--accent); }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; width: 100%; color: #fff; background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); margin-top: 10px; }
+        .btn.primary { background: var(--accent); color: #000; width: auto; margin-bottom: 20px;}
+        .btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .btn.primary:hover { background: #3aebff; }
+        .result-box { margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 1.1rem; display: none; }
+        .result-box.valid { background: rgba(46, 204, 113, 0.1); border: 1px solid var(--success); color: var(--success); display: block; }
+        .result-box.invalid { background: rgba(231, 76, 60, 0.1); border: 1px solid var(--danger); color: var(--danger); display: block; }
+        @media (max-width: 800px) { .container { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><i class="fa-solid fa-shield-halved"></i> App Chữ Ký Số - Tính Toàn Vẹn</h1>
+        <button id="btnGenerate" class="btn primary"><i class="fa-solid fa-key"></i> Tạo cặp khóa RSA</button>
+        <div id="loading" style="display:none; color: var(--accent);">Đang tạo khóa, vui lòng đợi vài giây...</div>
+    </header>
+
+    <div class="container">
+        <div class="card glass">
+            <h2><i class="fa-solid fa-paper-plane"></i> Bên Gửi (Ký tin nhắn)</h2>
+            <div class="form-group"><label>Private Key</label><textarea id="privKey" rows="4" readonly></textarea></div>
+            <div class="form-group"><label>Tin nhắn gửi</label><textarea id="msgSend" rows="3">Chào bạn, đây là tin nhắn quan trọng!</textarea></div>
+            <button id="btnSign" class="btn"><i class="fa-solid fa-pen-nib"></i> Ký & Gửi đi</button>
+            <div class="form-group" style="margin-top: 15px;"><label>Chữ ký số sinh ra</label><textarea id="sigOut" rows="4" readonly></textarea></div>
+        </div>
+
+        <div class="card glass">
+            <h2><i class="fa-solid fa-inbox"></i> Bên Nhận (Xác thực)</h2>
+            <div class="form-group"><label>Public Key</label><textarea id="pubKey" rows="4" readonly></textarea></div>
+            <div class="form-group"><label>Tin nhắn nhận được (Hãy thử sửa nội dung)</label><textarea id="msgRecv" rows="3"></textarea></div>
+            <div class="form-group"><label>Chữ ký đính kèm</label><textarea id="sigRecv" rows="4"></textarea></div>
+            <button id="btnVerify" class="btn"><i class="fa-solid fa-check-double"></i> Kiểm tra toàn vẹn</button>
+            <div id="resultBox" class="result-box"></div>
+        </div>
+    </div>
+
+    <script>
+        let privateKeyObj = null;
+        let publicKeyObj = null;
+
+        // 1. Tạo khóa RSA
+        document.getElementById('btnGenerate').onclick = () => {
+            document.getElementById('loading').style.display = 'block';
+            setTimeout(() => {
+                // Tạo cặp khóa 1024 bit (nhỏ gọn để chạy nhanh trên web)
+                forge.pki.rsa.generateKeyPair({bits: 1024, workers: 2}, (err, keypair) => {
+                    privateKeyObj = keypair.privateKey;
+                    publicKeyObj = keypair.publicKey;
+                    
+                    document.getElementById('privKey').value = forge.pki.privateKeyToPem(privateKeyObj);
+                    document.getElementById('pubKey').value = forge.pki.publicKeyToPem(publicKeyObj);
+                    document.getElementById('loading').style.display = 'none';
+                });
+            }, 100);
+        };
+
+        // 2. Ký tin nhắn
+        document.getElementById('btnSign').onclick = () => {
+            if (!privateKeyObj) return alert('Hãy tạo khóa trước!');
+            let msg = document.getElementById('msgSend').value;
+            
+            // Hash bằng SHA-256
+            let md = forge.md.sha256.create();
+            md.update(msg, 'utf8');
+            
+            // Ký và xuất ra Base64
+            let signature = privateKeyObj.sign(md);
+            let base64Sig = forge.util.encode64(signature);
+            
+            document.getElementById('sigOut').value = base64Sig;
+            
+            // Tự động chuyển qua bên nhận
+            document.getElementById('msgRecv').value = msg;
+            document.getElementById('sigRecv').value = base64Sig;
+            document.getElementById('resultBox').className = 'result-box'; // Reset
+        };
+
+        // 3. Xác minh
+        document.getElementById('btnVerify').onclick = () => {
+            if (!publicKeyObj) return alert('Thiếu Public Key!');
+            let msg = document.getElementById('msgRecv').value;
+            let sigBase64 = document.getElementById('sigRecv').value;
+            
+            let resultBox = document.getElementById('resultBox');
+            try {
+                // Hash tin nhắn nhận được
+                let md = forge.md.sha256.create();
+                md.update(msg, 'utf8');
+                
+                // Giải mã chữ ký Base64
+                let signatureBytes = forge.util.decode64(sigBase64);
+                
+                // Verify
+                let verified = publicKeyObj.verify(md.digest().bytes(), signatureBytes);
+                
+                if (verified) {
+                    resultBox.className = 'result-box valid';
+                    resultBox.innerHTML = '<i class="fa-solid fa-shield-check"></i> XÁC MINH THÀNH CÔNG! Tin nhắn nguyên vẹn.';
+                } else {
+                    throw new Error('Chữ ký sai');
+                }
+            } catch (e) {
+                resultBox.className = 'result-box invalid';
+                resultBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> CẢNH BÁO: Dữ liệu đã bị thay đổi giả mạo!';
+            }
+        };
+    </script>
+</body>
+</html>

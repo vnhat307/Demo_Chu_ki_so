@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Chữ Ký Số - Tính Toàn Vẹn</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="toast-container"></div> <header>
+        <h1><i class="fa-solid fa-shield-halved"></i> Hệ thống xác thực tin nhắn RSA</h1>
+        <button id="btnGenerateKeys" class="btn primary"><i class="fa-solid fa-key"></i> Tạo cặp khóa RSA mới</button>
+    </header>
+
+    <div class="container">
+        <div class="card glass">
+            <h2><i class="fa-solid fa-paper-plane"></i> Phía Người Gửi (Tạo chữ ký)</h2>
+            
+            <div class="form-group">
+                <label>Khóa bí mật (Private Key) - <i>Giữ kín</i></label>
+                <textarea id="privateKey" rows="4" placeholder="Nhấn nút tạo khóa ở trên..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Tin nhắn cần gửi</label>
+                <textarea id="messageOrigin" rows="3" placeholder="Nhập tin nhắn..."></textarea>
+            </div>
+
+            <button id="btnSign" class="btn action"><i class="fa-solid fa-pen-nib"></i> Ký Tin Nhắn</button>
+
+            <div class="form-group mt-3">
+                <label>Chữ ký số (Signature) <button class="btn-icon" onclick="copyToClipboard('signatureOutput')"><i class="fa-solid fa-copy"></i></button></label>
+                <textarea id="signatureOutput" rows="4" readonly class="highlight-box"></textarea>
+            </div>
+        </div>
+
+        <div class="card glass">
+            <h2><i class="fa-solid fa-inbox"></i> Phía Người Nhận (Xác thực)</h2>
+            
+            <div class="form-group">
+                <label>Khóa công khai (Public Key) - <i>Công khai</i></label>
+                <textarea id="publicKey" rows="4" placeholder="Khóa công khai sẽ hiển thị ở đây..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Tin nhắn nhận được (Thử sửa để giả lập Hacker 🕵️)</label>
+                <textarea id="messageReceived" rows="3" placeholder="Đang chờ tin nhắn..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Chữ ký đính kèm</label>
+                <textarea id="signatureReceived" rows="4" placeholder="Chữ ký sẽ được tự động chuyển sang đây..."></textarea>
+            </div>
+
+            <button id="btnVerify" class="btn action"><i class="fa-solid fa-check-double"></i> Xác minh toàn vẹn</button>
+
+            <div id="resultBox" class="result-box hidden">
+                <div id="resultIcon"></div>
+                <div id="resultText"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
